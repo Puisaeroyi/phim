@@ -20,6 +20,21 @@ export function StorageProvider({ children }: { children: React.ReactNode }) {
   const [history, setHistory] = useState<{ slug: string; timestamp: number }[]>([]);
   const [loaded, setLoaded] = useState(false);
 
+  // Clean up invalid slugs that don't exist on server
+  const cleanupInvalidSlugs = useCallback(async (slugs: string[]) => {
+    try {
+      const res = await fetch('/api/films/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slugs }),
+      });
+      const data = await res.json();
+      return data.valid || slugs; // Fallback to original if request fails
+    } catch {
+      return slugs; // Keep original on error
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const savedFavorites = localStorage.getItem('favorites');
@@ -29,6 +44,25 @@ export function StorageProvider({ children }: { children: React.ReactNode }) {
       setLoaded(true);
     }
   }, []);
+
+  // Validate and cleanup invalid slugs after load
+  useEffect(() => {
+    if (!loaded || (favorites.length === 0 && history.length === 0)) return;
+
+    const allSlugs = [...new Set([...favorites, ...history.map(h => h.slug)])];
+    cleanupInvalidSlugs(allSlugs).then((validSlugs) => {
+      // Update favorites - remove invalid
+      const validFavorites = favorites.filter(s => validSlugs.includes(s));
+      if (validFavorites.length !== favorites.length) {
+        setFavorites(validFavorites);
+      }
+      // Update history - remove invalid
+      const validHistory = history.filter(h => validSlugs.includes(h.slug));
+      if (validHistory.length !== history.length) {
+        setHistory(validHistory);
+      }
+    });
+  }, [loaded, favorites, history, cleanupInvalidSlugs]);
 
   useEffect(() => {
     if (loaded) {

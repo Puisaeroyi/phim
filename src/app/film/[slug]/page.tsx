@@ -10,17 +10,18 @@ export default function FilmDetailPage({ params }: { params: Promise<{ slug: str
   const [slug, setSlug] = useState<string>('');
 
   useEffect(() => {
-    params.then((p) => {
-      setSlug(p.slug);
-    });
+    params.then((p) => setSlug(p.slug));
   }, [params]);
 
   useEffect(() => {
     if (!slug) return;
-
     async function fetchFilm() {
       try {
-        const res = await fetch(`/api/film/${slug}`);
+        const res = await fetch(`/api/films/${slug}`);
+        if (!res.ok) {
+          setData(null); // Film not found
+          return;
+        }
         const result: FilmDetailResponse = await res.json();
         setData(result);
       } catch (error) {
@@ -29,104 +30,96 @@ export default function FilmDetailPage({ params }: { params: Promise<{ slug: str
         setLoading(false);
       }
     }
-
     fetchFilm();
   }, [slug]);
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="animate-pulse">
-          <div className="h-64 bg-surface rounded-lg" />
-          <div className="mt-4 h-8 bg-surface rounded w-1/2" />
-          <div className="mt-2 h-4 bg-surface rounded w-3/4" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="animate-pulse grid md:grid-cols-3 gap-8">
+          <div className="aspect-[2/3] rounded-xl" style={{ background: 'var(--surface-card)' }} />
+          <div className="md:col-span-2 space-y-4">
+            <div className="h-8 rounded w-2/3" style={{ background: 'var(--surface-highlight)' }} />
+            <div className="h-4 rounded w-1/3" style={{ background: 'var(--surface-highlight)' }} />
+            <div className="h-24 rounded" style={{ background: 'var(--surface-highlight)' }} />
+          </div>
         </div>
       </div>
     );
   }
 
-  if (!data?.movie) {
+  if (!data?.film) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <p className="text-text-muted">Film not found</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <p style={{ color: 'var(--text-muted)' }}>Film not found</p>
       </div>
     );
   }
 
-  const film = data.movie;
+  const film = data.film;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Hero section */}
-      <div className="grid md:grid-cols-3 gap-8 mb-8">
-        {/* Poster */}
+      <div className="grid md:grid-cols-3 gap-8 mb-10">
+        {/* Poster placeholder */}
         <div className="md:col-span-1">
-          <img
-            src={film.poster_url || film.thumb_url}
-            alt={film.name}
-            className="w-full rounded-lg border border-border"
-          />
+          <div
+            className="w-full aspect-[2/3] rounded-xl flex flex-col items-center justify-center overflow-hidden relative"
+            style={{
+              background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%)',
+              border: '1px solid var(--border)',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+            }}
+          >
+            {/* Film strip decoration */}
+            <div className="absolute inset-0 opacity-10">
+              <div className="absolute top-0 left-5 w-px h-full bg-white" />
+              <div className="absolute top-0 right-5 w-px h-full bg-white" />
+            </div>
+            <div
+              className="relative z-10 w-20 h-20 rounded-full flex items-center justify-center"
+              style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)' }}
+            >
+              <svg className="w-10 h-10" style={{ color: 'rgba(59,130,246,0.8)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+              </svg>
+            </div>
+          </div>
         </div>
 
         {/* Info */}
-        <div className="md:col-span-2">
-          <h1 className="text-3xl font-heading font-bold text-text mb-2">
+        <div className="md:col-span-2 flex flex-col justify-center">
+          <h1 className="text-3xl md:text-4xl font-heading font-bold mb-4" style={{ color: 'var(--text)' }}>
             {film.name}
           </h1>
-          {film.original_name && film.original_name !== film.name && (
-            <p className="text-lg text-text-muted mb-4">{film.original_name}</p>
-          )}
 
-          <div className="flex flex-wrap gap-2 mb-4">
-            {film.quality && (
-              <span className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm">
-                {film.quality}
-              </span>
-            )}
-            {film.language && (
-              <span className="px-3 py-1 bg-accent/20 text-accent rounded-full text-sm">
-                {film.language}
-              </span>
-            )}
-            {film.time && (
-              <span className="px-3 py-1 bg-surface-highlight border border-border rounded-full text-sm text-text-muted">
-                {film.time}</span>
-            )}
+          <div className="flex flex-wrap gap-2 mb-5">
+            <span
+              className="px-3 py-1 rounded-full text-sm font-medium"
+              style={{ background: 'rgba(59,130,246,0.15)', color: 'var(--primary)', border: '1px solid rgba(59,130,246,0.3)' }}
+            >
+              {film.total_episodes} {film.total_episodes === 1 ? 'episode' : 'episodes'}
+            </span>
           </div>
 
           {film.description && (
-            <p className="text-text-muted mb-4 line-clamp-4">{film.description}</p>
+            <p className="text-base leading-relaxed mb-6" style={{ color: 'var(--text-muted)' }}>
+              {film.description}
+            </p>
           )}
-
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            {film.director && (
-              <div>
-                <span className="text-text-muted">Director: </span>
-                <span className="text-text">{film.director}</span>
-              </div>
-            )}
-            {film.casts && (
-              <div>
-                <span className="text-text-muted">Cast: </span>
-                <span className="text-text">{film.casts}</span>
-              </div>
-            )}
-            {film.total_episodes > 0 && (
-              <div>
-                <span className="text-text-muted">Episodes: </span>
-                <span className="text-text">{film.total_episodes}</span>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 
-      {/* Episodes */}
-      <div className="border-t border-border pt-8">
-        <h2 className="text-xl font-heading font-semibold text-text mb-4">
-          Episodes
+      {/* Episodes section */}
+      <div
+        className="rounded-xl p-6"
+        style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+      >
+        <h2 className="text-xl font-heading font-semibold mb-5" style={{ color: 'var(--text)' }}>
+          {film.total_episodes === 1 ? 'Watch' : 'Episodes'}
         </h2>
-        {slug && <EpisodeList slug={slug} />}
+        {slug && <EpisodeList slug={slug} episodes={film.episodes} />}
       </div>
     </div>
   );
