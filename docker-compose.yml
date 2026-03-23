@@ -1,0 +1,17 @@
+services:
+  phim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: phim-app
+    ports:
+      - "3000:3000"
+    environment:
+      - API_BASE_URL=https://phim.nguonc.com
+    restart: unless-stopped
+    networks:
+      - phim-network
+
+networks:
+  phim-network:
+    driver: bridge
